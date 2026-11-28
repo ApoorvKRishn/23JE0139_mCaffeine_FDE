@@ -196,6 +196,62 @@ router.post('/upload', requireRole('creator'), upload.single('pdf'), async (req,
   }
 });
 
+// ─── GET /pos/:id/pdf — Authenticated proxy to stream PDF from Cloudinary ────
+router.get('/:id/pdf', async (req, res, next) => {
+  try {
+    const po = await PO.findById(req.params.id).lean();
+    if (!po || (!po.pdf_public_id && !po.pdf_url)) {
+      return res.status(404).render('error', {
+        title: '404 — PDF Not Found',
+        message: 'Original PDF not found for this Purchase Order.',
+        user: req.user,
+      });
+    }
+
+    const isOwner = po.creator && po.creator.toString() === req.user.userId;
+    const isApprover = req.user.roles.includes('approver');
+
+    // Same authorization rule as GET /pos/:id
+    if (!isOwner && !(isApprover && po.status !== 'DRAFT')) {
+      if (wantsJson(req)) {
+        return res.status(403).json({ error: 'Forbidden: you do not have access to this PDF' });
+      }
+      return res.status(403).render('error', {
+        title: '403 — Access Denied',
+        message: 'You do not have permission to view this Purchase Order PDF.',
+        user: req.user,
+      });
+    }
+
+    const downloadUrl = po.pdf_public_id
+      ? cloudinary.utils.private_download_url(po.pdf_public_id, '', {
+          resource_type: 'raw',
+          type: 'upload',
+        })
+      : po.pdf_url;
+
+    const upstream = await fetch(downloadUrl);
+    if (!upstream.ok) {
+      throw new Error(`Cloudinary returned ${upstream.status}`);
+    }
+
+    const arrayBuf = await upstream.arrayBuffer();
+    const safeName = `${(po.po_number || 'PO').replace(/[^a-zA-Z0-9._-]/g, '_')}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
+    return res.send(Buffer.from(arrayBuf));
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(404).render('error', {
+        title: '404 — Not Found',
+        message: 'Purchase Order not found.',
+        user: req.user,
+      });
+    }
+    return next(err);
+  }
+});
+
 // ─── GET /pos/:id — View / Edit PO Detail ───────────────────────────────────
 router.get('/:id', async (req, res, next) => {
   try {

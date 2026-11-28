@@ -15,9 +15,9 @@
         <span><i class="bi bi-person me-1"></i>Created by <strong><%= po.creator ? po.creator.username : '—' %></strong></span>
         <span>&middot;</span>
         <span>Extraction: <code class="text-dark bg-light px-1 rounded"><%= po.extraction_method %></code></span>
-        <% if (po.pdf_url) { %>
+        <% if (po.pdf_url || po.pdf_public_id) { %>
           <span>&middot;</span>
-          <a href="<%= po.pdf_url %>" target="_blank" rel="noopener" class="text-decoration-none fw-medium">
+          <a href="/pos/<%= po._id %>/pdf" target="_blank" rel="noopener" class="text-decoration-none fw-medium">
             <i class="bi bi-file-earmark-pdf text-danger me-1"></i>Open Original PDF <i class="bi bi-box-arrow-up-right small"></i>
           </a>
         <% } %>

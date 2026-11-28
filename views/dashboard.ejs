@@ -215,8 +215,8 @@
                 <td class="text-end fw-semibold tabular-nums"><%= formatCurrency(po.document_total) %></td>
                 <td><span class="status-badge status-badge-<%= po.status %>"><%= po.status %></span></td>
                 <td>
-                  <% if (po.pdf_url) { %>
-                    <a href="<%= po.pdf_url %>" target="_blank" rel="noopener" class="text-decoration-none small">
+                  <% if (po.pdf_url || po.pdf_public_id) { %>
+                    <a href="/pos/<%= po._id %>/pdf" target="_blank" rel="noopener" class="text-decoration-none small">
                       <i class="bi bi-file-earmark-pdf text-danger me-1"></i>PDF
                     </a>
                   <% } else { %>—<% } %>
