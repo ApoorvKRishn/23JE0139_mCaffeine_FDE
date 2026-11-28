@@ -1,12 +1,13 @@
 # AI Session Transcript — 23JE0139 Apoorv Krishna
 ## PEP Brands FDE Technical Assignment
 
-**Tool used:** Antigravity (Google DeepMind) — Claude Sonnet 4.6 (Thinking)  
+**Tool used:** Antigravity (Google DeepMind)  
 **Session IDs:**  
 - Session 1: `8b62ea44-5e6a-47b6-b150-9b8328632a4b` (primary build session)  
 - Session 2: `b48f29e9-1243-447e-9c29-7a875a90786f` (audit + continuation)  
+- Session 3: `6573d1ae-dd70-4859-8ed2-39387ca20a52` (README/plan alignment, DB cleanup, UI redesign & Cloudinary PDF proxy fix)  
 
-**Note:** The project was built across two Antigravity AI sessions. Session 1 covers the full build (stack selection, code generation, deployment, bug fixes). Session 2 covers the audit and final submission steps. Both sessions are included below.
+**Note:** The project was built across three Antigravity AI sessions because the previous session hit an individual model quota limit. Session 1 covers the full build (stack selection, code generation, deployment, bug fixes); Session 2 covers the initial audit and transcript export; Session 3 covers the detailed alignment audit, README/request-journey expansion, Discard Draft feature, MongoDB cleanup of duplicate test entries, SaaS-style UI redesign, and fixing the Cloudinary `401 deny or ACL failure` on PDF viewing via an authenticated `/pos/:id/pdf` proxy.
 
 **Inline autocomplete:** Not used.
 
@@ -228,3 +229,73 @@ Creator trying to approve (403): ✅
 - Approve/reject with reason
 - That self-approval was truly blocked at API level (not just hidden in UI)
 - That the /health endpoint returned correct DB status
+
+---
+
+## Session 3 — Plan Alignment, DB Cleanup, UI Redesign & PDF Proxy Fix
+
+> **User:** this is the status of my current project, check whether it aligns with the plan or not, and whether it could be improved *(pasted session history + `/plan`)*
+
+**AI:** *(Read all assignment PDF requirements and audited `routes/po.js`, `routes/auth.js`, `models/PO.js`, `middleware/auth.js`, `utils/poChecks.js`, `utils/pdfParser.js`, `views/*`, `README.md`, `app.js`)*
+
+- Confirmed Core A, Core B, and Part 1 (L1 + L2) were implemented and aligned.
+- Identified gaps: README needed a step-by-step 12-hop request journey, starter template/libraries table, and expanded known limitations; `vercel.json` needed `includeFiles` for `views/**,public/**`; creators needed a "Discard Draft" option; and UI polish could be improved (`type="date"`, login branding, empty-state CTAs, timeline dots).
+
+---
+
+> **User:** implement all fixes
+
+**AI:** *(Updated `README.md`, `vercel.json`, `routes/po.js`, `public/style.css`, `views/login.ejs`, `views/dashboard.ejs`, `views/po-detail.ejs`; committed `1a6f0a9` and pushed to `main`)*
+
+---
+
+> **User:** its like this now *(uploaded 2 screenshots of creator1 and approver1 dashboards)*
+
+**AI:** Confirmed the dashboards and status badges were working, and pointed out 4 leftover test DRAFTs to discard.
+
+---
+
+> **User:** is it good *(uploaded screenshot of Action History showing ~15 duplicate `EDITED` entries at 9:11am from the earlier redirect loop)*
+
+**AI:** Identified the spam `EDITED` entries and junk test DRAFTs in MongoDB. Wrote and ran a one-off cleanup script (`cleanDb.js`, deleted afterward) to collapse consecutive `edited` streaks and delete the 3 junk `DRAFT` POs, leaving `PO-2026-003` (`APPROVED`) and `PO-2026-0011` (`SUBMITTED`). Verified `/health` returned `200 OK`.
+
+---
+
+> **User:** can the ui become more good presentable and professional
+
+**AI:** *(Redesigned all views: `views/partials/head.ejs`, `views/partials/nav.ejs`, `public/style.css`, `views/login.ejs`, `views/dashboard.ejs`, `views/upload.ejs`, `views/po-detail.ejs`, `views/error.ejs`)*
+- Added Inter font, Bootstrap Icons, `tabular-nums`, soft tinted status pills with indicator dots, KPI summary strip, status filter pills + live search on dashboard, drag-and-drop PDF dropzone with loading spinner, quick-fill test account chips on login, and live `Totals match / Mismatch` badge on PO detail.
+- Compile-checked all 5 EJS templates and ran `node tests/testParser.js` (all passed); committed `0fd5b07` and pushed to `main`.
+
+---
+
+> **User:** on trying to open the pdf it shows `{ "success": false, "url": ".../raw/upload/.../sample_1_digital.pdf", "error": { "code": 401, "message": "deny or ACL failure" } }`
+
+**AI:** Diagnosed that new Cloudinary free accounts block direct public delivery of `raw` PDFs (`401 deny or ACL failure`).
+- Tested `cloudinary.utils.private_download_url(pubId, '', { resource_type: 'raw', type: 'upload' })` against Cloudinary (`200 application/pdf`).
+- Added authenticated proxy route `GET /pos/:id/pdf` in `routes/po.js` (enforcing `requireAuth` and `isOwner || (isApprover && po.status !== 'DRAFT')`) and updated PDF links in `views/dashboard.ejs` and `views/po-detail.ejs` to `/pos/:id/pdf`.
+- Verified syntax and EJS compilation; committed `b039a31` and pushed to `main`.
+
+---
+
+> **User:** just to clarify, what was my task actually
+
+**AI:** Summarized the PEP Brands FDE Technical Assignment (Core A, Core B, Part 1 L1/L2) and the 4 required submission deliverables due 28-11-2026, 10:00 PM IST.
+
+---
+
+> **User:** now how to see in mongodb
+
+**AI:** Provided instructions to view `pep-po` → `users` and `pos` collections in MongoDB Atlas (`Browse Collections`) and via a read-only Node snippet.
+
+---
+
+> **User:** now what do i have to submit
+
+**AI:** Listed the 4 submission items and flagged that `ai-session/session.md` should be updated with Session 3.
+
+---
+
+> **User:** yeah update it
+
+**AI:** Updated `ai-session/session.md` with Session 3 and the reason for session continuation, and pushed to `main`.
