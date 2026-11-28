@@ -9,7 +9,7 @@ const router = express.Router();
 // GET / -> redirect to /pos (if logged in) or /login
 router.get('/', (req, res) => {
   if (req.cookies && req.cookies.token) {
-    return res.redirect('/pos');
+    return res.redirect(303, '/pos');
   }
   return res.redirect('/login');
 });
@@ -76,7 +76,7 @@ router.post('/login', async (req, res, next) => {
       maxAge: 8 * 60 * 60 * 1000,
     });
 
-    return res.redirect('/pos');
+    return res.redirect(303, '/pos');
   } catch (err) {
     return next(err);
   }

@@ -47,7 +47,7 @@ async function login(port, username, password) {
       'Content-Length': Buffer.byteLength(form),
     },
   });
-  assert.strictEqual(res.status, 302, `Expected 302 on login for ${username}, got ${res.status}`);
+  assert.ok([302, 303].includes(res.status), `Expected 302/303 on login for ${username}, got ${res.status}`);
   const setCookie = res.headers['set-cookie'][0];
   return setCookie.split(';')[0];
 }
@@ -101,7 +101,7 @@ async function run() {
         'Content-Length': mp1.buffer.length,
       },
     });
-    assert.strictEqual(up1.status, 302);
+    assert.ok([302, 303].includes(up1.status));
     const po1Id = up1.headers.location.match(/\/pos\/([a-f0-9]+)/)[1];
     createdIds.push(po1Id);
     console.log('4. Upload sample_1 -> Cloudinary + MongoDB DRAFT OK:', po1Id);
@@ -150,7 +150,7 @@ async function run() {
         'Content-Length': Buffer.byteLength(submitBody),
       },
     });
-    assert.strictEqual(sub1.status, 302);
+    assert.ok([302, 303].includes(sub1.status));
     console.log('7. creator1 submitted PO -> SUBMITTED OK');
 
     // 8. approver1 rejects without reason -> 400
@@ -189,7 +189,7 @@ async function run() {
         'Content-Length': Buffer.byteLength(submitBody),
       },
     });
-    assert.strictEqual(resub1.status, 302);
+    assert.ok([302, 303].includes(resub1.status));
     console.log('10. creator1 resubmitted -> SUBMITTED OK');
 
     // 11. approver1 approves -> APPROVED

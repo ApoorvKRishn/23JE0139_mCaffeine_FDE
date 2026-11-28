@@ -190,7 +190,7 @@ router.post('/upload', requireRole('creator'), upload.single('pdf'), async (req,
       queryParams.set('info', 'PDF read successfully! Please review the extracted fields and checks below.');
     }
 
-    return res.redirect(`/pos/${po._id}?${queryParams.toString()}`);
+    return res.redirect(303, `/pos/${po._id}?${queryParams.toString()}`);
   } catch (err) {
     return next(err);
   }
@@ -433,7 +433,7 @@ router.post('/:id', requireRole('creator'), async (req, res, next) => {
     }
 
     const msg = intent === 'submit' ? 'PO submitted for approval!' : 'Draft saved.';
-    return res.redirect(`/pos/${po._id}?success=${encodeURIComponent(msg)}`);
+    return res.redirect(303, `/pos/${po._id}?success=${encodeURIComponent(msg)}`);
   } catch (err) {
     return next(err);
   }
@@ -490,7 +490,7 @@ router.post('/:id/approve', requireRole('approver'), async (req, res, next) => {
     }
 
     if (wantsJson(req)) return res.json({ status: 'APPROVED', po_id: updated._id });
-    return res.redirect(`/pos/${updated._id}?success=${encodeURIComponent('PO approved!')}`);
+    return res.redirect(303, `/pos/${updated._id}?success=${encodeURIComponent('PO approved!')}`);
   } catch (err) {
     return next(err);
   }
@@ -504,7 +504,7 @@ router.post('/:id/reject', requireRole('approver'), async (req, res, next) => {
     // Rule 6: A rejection must include a non-empty reason
     if (!reason) {
       if (wantsJson(req)) return res.status(400).json({ error: 'Rejection reason is required' });
-      return res.redirect(
+      return res.redirect(303, 
         `/pos/${req.params.id}?error=${encodeURIComponent('A rejection reason is required.')}`
       );
     }
@@ -557,7 +557,7 @@ router.post('/:id/reject', requireRole('approver'), async (req, res, next) => {
     }
 
     if (wantsJson(req)) return res.json({ status: 'REJECTED', po_id: updated._id });
-    return res.redirect(`/pos/${updated._id}?success=${encodeURIComponent('PO rejected with reason.')}`);
+    return res.redirect(303, `/pos/${updated._id}?success=${encodeURIComponent('PO rejected with reason.')}`);
   } catch (err) {
     return next(err);
   }

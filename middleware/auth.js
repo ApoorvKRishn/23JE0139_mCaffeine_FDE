@@ -15,7 +15,7 @@ function requireAuth(req, res, next) {
     if (wantsJson) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    return res.status(401).redirect('/login');
+    return res.redirect(302, '/login');
   }
 
   try {
@@ -32,7 +32,7 @@ function requireAuth(req, res, next) {
     if (wantsJson) {
       return res.status(401).json({ error: 'Invalid or expired session' });
     }
-    return res.status(401).redirect('/login');
+    return res.redirect(302, '/login');
   }
 }
 
