@@ -439,6 +439,45 @@ router.post('/:id', requireRole('creator'), async (req, res, next) => {
   }
 });
 
+// ─── POST /pos/:id/delete — Discard DRAFT PO (Creator only, DRAFT only) ────
+router.post('/:id/delete', requireRole('creator'), async (req, res, next) => {
+  try {
+    const po = await PO.findById(req.params.id);
+    if (!po) {
+      return res.status(404).render('error', {
+        title: '404 — Not Found',
+        message: 'Purchase Order not found.',
+        user: req.user,
+      });
+    }
+
+    const isOwner = po.creator.toString() === req.user.userId;
+    if (!isOwner) {
+      if (wantsJson(req)) return res.status(403).json({ error: 'Forbidden' });
+      return res.status(403).render('error', {
+        title: '403 — Access Denied',
+        message: 'You can only discard your own Purchase Orders.',
+        user: req.user,
+      });
+    }
+
+    // Only DRAFT POs may be discarded
+    if (po.status !== 'DRAFT') {
+      if (wantsJson(req)) return res.status(409).json({ error: 'Only DRAFT POs can be discarded' });
+      return res.status(409).render('error', {
+        title: '409 — Cannot Discard',
+        message: `Cannot discard a PO in ${po.status} status.`,
+        user: req.user,
+      });
+    }
+
+    await PO.deleteOne({ _id: po._id });
+    return res.redirect(303, `/pos?success=${encodeURIComponent('Draft discarded.')}`);
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // ─── POST /pos/:id/approve — Approve PO (Approvers only, not creator) ──────
 router.post('/:id/approve', requireRole('approver'), async (req, res, next) => {
   try {

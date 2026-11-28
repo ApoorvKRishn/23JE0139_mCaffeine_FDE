@@ -36,7 +36,13 @@
           </thead>
           <tbody>
             <% if (pendingPOs.length === 0) { %>
-              <tr><td colspan="7" class="text-center text-muted py-4">No POs waiting for approval.</td></tr>
+              <tr>
+                <td colspan="7" class="text-center text-muted py-5">
+                  <div class="mb-2" style="font-size:2rem;">✅</div>
+                  <strong>No POs waiting for approval.</strong>
+                  <div class="small mt-1">All caught up! New submissions will appear here.</div>
+                </td>
+              </tr>
             <% } %>
             <% pendingPOs.forEach(function(po) { %>
               <tr>
@@ -83,7 +89,15 @@
           </thead>
           <tbody>
             <% if (myPOs.length === 0) { %>
-              <tr><td colspan="7" class="text-center text-muted py-4">No Purchase Orders yet. Upload a PDF to get started.</td></tr>
+              <tr>
+                <td colspan="7" class="text-center text-muted py-5">
+                  <div class="mb-2" style="font-size:2rem;">📄</div>
+                  <strong>No Purchase Orders yet.</strong>
+                  <div class="mt-2">
+                    <a href="/pos/upload" class="btn btn-primary btn-sm">Upload your first PO PDF →</a>
+                  </div>
+                </td>
+              </tr>
             <% } %>
             <% myPOs.forEach(function(po) { %>
               <tr>

@@ -7,26 +7,59 @@ body {
   letter-spacing: -0.3px;
 }
 
+/* Status badge colours */
 .status-badge-DRAFT {
   background-color: #6c757d;
+  color: #fff;
 }
 .status-badge-SUBMITTED {
   background-color: #0d6efd;
+  color: #fff;
 }
 .status-badge-APPROVED {
   background-color: #198754;
+  color: #fff;
 }
 .status-badge-REJECTED {
   background-color: #dc3545;
+  color: #fff;
 }
 
+/* Error field highlight */
 .field-error {
   border-color: #dc3545 !important;
   background-color: #fff8f8 !important;
 }
 
+/* Action history timeline */
 .timeline-item {
   border-left: 3px solid #dee2e6;
   padding-left: 1rem;
   margin-bottom: 0.75rem;
+  position: relative;
+}
+.timeline-item::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #6c757d;
+  position: absolute;
+  left: -6.5px;
+  top: 4px;
+}
+.timeline-item.action-approved::before { background: #198754; }
+.timeline-item.action-rejected::before { background: #dc3545; }
+.timeline-item.action-submitted::before,
+.timeline-item.action-resubmitted::before { background: #0d6efd; }
+.timeline-item.action-created::before { background: #adb5bd; }
+
+/* Login page branding */
+.login-brand {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.login-brand span {
+  color: #0d6efd;
 }

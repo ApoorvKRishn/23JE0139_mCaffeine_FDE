@@ -66,12 +66,11 @@
               <% if (errors.po_number) { %><div class="text-danger small mt-1"><%= errors.po_number %></div><% } %>
             </div>
             <div class="col-md-4">
-              <label class="form-label small fw-semibold">PO Date (YYYY-MM-DD or DD-MM-YYYY) *</label>
+              <label class="form-label small fw-semibold">PO Date *</label>
               <input
-                type="text"
+                type="date"
                 name="po_date"
                 value="<%= po.po_date || '' %>"
-                placeholder="YYYY-MM-DD"
                 class="form-control <%= errors.po_date ? 'field-error' : '' %>"
                 required
               />
@@ -175,9 +174,17 @@
         </div>
       </div>
 
-      <div class="d-flex gap-2 mb-5">
+      <div class="d-flex gap-2 mb-5 flex-wrap">
         <button type="submit" name="intent" value="save" class="btn btn-outline-dark">Save Draft</button>
         <button type="submit" name="intent" value="submit" class="btn btn-primary">Submit for Approval</button>
+        <% if (po.status === 'DRAFT') { %>
+          <button
+            type="button"
+            class="btn btn-outline-danger ms-auto"
+            data-bs-toggle="modal"
+            data-bs-target="#discardModal"
+          >Discard Draft</button>
+        <% } %>
       </div>
     </form>
   <% } else { %>
@@ -249,7 +256,7 @@
         <p class="text-muted small mb-0">No history recorded.</p>
       <% } else { %>
         <% po.action_history.slice().reverse().forEach(function(entry) { %>
-          <div class="timeline-item">
+          <div class="timeline-item action-<%= entry.action %>">
             <div class="small">
               <strong class="text-uppercase"><%= entry.action %></strong>
               by <strong><%= entry.username %></strong>
@@ -282,6 +289,27 @@
         <button type="submit" class="btn btn-danger">Confirm Reject</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Discard Draft Modal -->
+<div class="modal fade" id="discardModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Discard Draft</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to permanently delete this draft PO? This cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="POST" action="/pos/<%= po._id %>/delete">
+          <button type="submit" class="btn btn-danger">Yes, Discard</button>
+        </form>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -345,6 +373,8 @@
       `;
       tbody.appendChild(tr);
     });
+
+    updateCalcSum();
   })();
 </script>
 </body>
