@@ -3,36 +3,68 @@
 
 <div class="container pb-5">
   <div class="row justify-content-center">
-    <div class="col-md-7 col-lg-6">
+    <div class="col-md-8 col-lg-6">
+      <div class="mb-3">
+        <a href="/pos" class="text-decoration-none small text-muted">
+          <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+      </div>
+
       <div class="card shadow-sm">
-        <div class="card-body p-4">
+        <div class="card-body p-4 p-md-5">
           <h4 class="mb-1 fw-bold">Upload Purchase Order PDF</h4>
           <p class="text-muted small mb-4">
-            Digital PDFs are read automatically into a reviewable Draft. Scanned or garbled PDFs will be flagged for manual entry.
+            Digital PDFs are parsed automatically into an editable draft. Scanned or garbled PDFs are safely stored and flagged for manual entry.
           </p>
 
           <% if (error) { %>
-            <div class="alert alert-danger"><%= error %></div>
+            <div class="alert alert-danger d-flex align-items-center gap-2 small">
+              <i class="bi bi-exclamation-triangle-fill"></i>
+              <span><%= error %></span>
+            </div>
           <% } %>
 
-          <form method="POST" action="/pos/upload" enctype="multipart/form-data">
-            <div class="mb-3">
-              <label for="pdf" class="form-label fw-semibold">PO PDF File (max 5 MB)</label>
+          <form method="POST" action="/pos/upload" enctype="multipart/form-data" id="uploadForm">
+            <label for="pdf" class="upload-dropzone d-block mb-3" id="dropzone">
+              <div class="text-primary mb-2" style="font-size: 2.25rem;">
+                <i class="bi bi-file-earmark-arrow-up"></i>
+              </div>
+              <div class="fw-semibold mb-1" id="dropzoneTitle">Click to choose a PDF or drag &amp; drop here</div>
+              <div class="text-muted small" id="dropzoneSub">PDF files only · Max size 5 MB</div>
               <input
                 type="file"
-                class="form-control"
+                class="d-none"
                 id="pdf"
                 name="pdf"
                 accept="application/pdf,.pdf"
                 required
               />
-            </div>
+            </label>
 
             <div class="d-flex gap-2">
-              <button type="submit" class="btn btn-primary">Upload &amp; Extract</button>
+              <button type="submit" class="btn btn-primary fw-semibold px-4" id="uploadBtn">
+                <i class="bi bi-magic me-1"></i>Upload &amp; Extract
+              </button>
               <a href="/pos" class="btn btn-outline-secondary">Cancel</a>
             </div>
           </form>
+
+          <hr class="my-4" />
+
+          <div class="row g-3 text-muted small">
+            <div class="col-4">
+              <div class="fw-semibold text-dark mb-1">1. Auto-Extract</div>
+              Reads PO number, date, vendor &amp; line items.
+            </div>
+            <div class="col-4">
+              <div class="fw-semibold text-dark mb-1">2. 5 Checks</div>
+              Verifies line math, PO total &amp; duplicates.
+            </div>
+            <div class="col-4">
+              <div class="fw-semibold text-dark mb-1">3. Submit</div>
+              Fix any highlighted fields &amp; send to Finance.
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -40,5 +72,53 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  (function() {
+    const input = document.getElementById('pdf');
+    const dropzone = document.getElementById('dropzone');
+    const titleEl = document.getElementById('dropzoneTitle');
+    const subEl = document.getElementById('dropzoneSub');
+    const form = document.getElementById('uploadForm');
+    const btn = document.getElementById('uploadBtn');
+
+    function showFile(file) {
+      if (!file) return;
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      titleEl.textContent = file.name;
+      subEl.textContent = `${mb} MB · Ready to upload`;
+      dropzone.classList.add('border-primary');
+    }
+
+    input.addEventListener('change', () => {
+      if (input.files && input.files[0]) showFile(input.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        input.files = e.dataTransfer.files;
+        showFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    form.addEventListener('submit', () => {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Reading PDF & Uploading...';
+    });
+  })();
+</script>
 </body>
 </html>

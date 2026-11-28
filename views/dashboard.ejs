@@ -3,27 +3,115 @@
 
 <div class="container pb-5">
   <% if (flash.success) { %>
-    <div class="alert alert-success alert-dismissible fade show">
-      <%= flash.success %>
+    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2">
+      <i class="bi bi-check-circle-fill"></i>
+      <span><%= flash.success %></span>
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
   <% } %>
   <% if (flash.error) { %>
-    <div class="alert alert-danger alert-dismissible fade show">
-      <%= flash.error %>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span><%= flash.error %></span>
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
   <% } %>
 
+  <!-- Page Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h4 class="fw-bold mb-0">Purchase Orders</h4>
+      <div class="text-muted small">
+        Signed in as <strong><%= user.username %></strong>
+        (<%= user.roles.join(' + ') %>)
+      </div>
+    </div>
+    <% if (isCreator) { %>
+      <a href="/pos/upload" class="btn btn-primary fw-semibold">
+        <i class="bi bi-cloud-upload me-1"></i>Upload PO PDF
+      </a>
+    <% } %>
+  </div>
+
+  <!-- Summary KPI Strip -->
+  <%
+    const myDrafts = myPOs.filter(p => p.status === 'DRAFT' || p.status === 'REJECTED').length;
+    const mySubmitted = myPOs.filter(p => p.status === 'SUBMITTED').length;
+    const myApproved = myPOs.filter(p => p.status === 'APPROVED').length;
+    const pendingTotal = pendingPOs.reduce((acc, p) => acc + (p.document_total || 0), 0);
+    const approvedCount = decidedPOs.filter(p => p.status === 'APPROVED').length;
+    const rejectedCount = decidedPOs.filter(p => p.status === 'REJECTED').length;
+  %>
+  <div class="row g-3 mb-4">
+    <% if (isApprover) { %>
+      <div class="col-6 col-md-3">
+        <div class="kpi-card">
+          <div class="kpi-label">Pending Review</div>
+          <div class="kpi-value text-primary tabular-nums"><%= pendingPOs.length %></div>
+          <div class="kpi-sub tabular-nums">Value: <%= formatCurrency(pendingTotal) %></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-card">
+          <div class="kpi-label">Recent Approved</div>
+          <div class="kpi-value text-success tabular-nums"><%= approvedCount %></div>
+          <div class="kpi-sub">Finalized POs</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="kpi-card">
+          <div class="kpi-label">Recent Rejected</div>
+          <div class="kpi-value text-danger tabular-nums"><%= rejectedCount %></div>
+          <div class="kpi-sub">Returned to creator</div>
+        </div>
+      </div>
+    <% } %>
+
+    <% if (isCreator) { %>
+      <div class="col-6 col-md-3">
+        <div class="kpi-card">
+          <div class="kpi-label">My Total POs</div>
+          <div class="kpi-value tabular-nums"><%= myPOs.length %></div>
+          <div class="kpi-sub">Across all statuses</div>
+        </div>
+      </div>
+      <% if (!isApprover) { %>
+        <div class="col-6 col-md-3">
+          <div class="kpi-card">
+            <div class="kpi-label">Action Needed</div>
+            <div class="kpi-value text-warning tabular-nums"><%= myDrafts %></div>
+            <div class="kpi-sub">Drafts &amp; rejected</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-card">
+            <div class="kpi-label">Awaiting Finance</div>
+            <div class="kpi-value text-primary tabular-nums"><%= mySubmitted %></div>
+            <div class="kpi-sub">Submitted for approval</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="kpi-card">
+            <div class="kpi-label">Approved</div>
+            <div class="kpi-value text-success tabular-nums"><%= myApproved %></div>
+            <div class="kpi-sub">Ready for payment</div>
+          </div>
+        </div>
+      <% } %>
+    <% } %>
+  </div>
+
   <% if (isApprover) { %>
-    <div class="card shadow-sm mb-4">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Pending Approval (<%= pendingPOs.length %>)</h5>
-        <span class="text-muted small">Submitted POs awaiting finance decision</span>
+    <div class="card mb-4">
+      <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h6 class="mb-0 fw-bold">Pending Approval (<%= pendingPOs.length %>)</h6>
+          <span class="text-muted small">Submitted POs awaiting finance decision</span>
+        </div>
       </div>
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+          <thead>
             <tr>
               <th>PO Number</th>
               <th>Creator</th>
@@ -38,8 +126,8 @@
             <% if (pendingPOs.length === 0) { %>
               <tr>
                 <td colspan="7" class="text-center text-muted py-5">
-                  <div class="mb-2" style="font-size:2rem;">✅</div>
-                  <strong>No POs waiting for approval.</strong>
+                  <div class="mb-2 text-success" style="font-size: 1.75rem;"><i class="bi bi-check2-circle"></i></div>
+                  <div class="fw-semibold text-dark">No POs waiting for approval</div>
                   <div class="small mt-1">All caught up! New submissions will appear here.</div>
                 </td>
               </tr>
@@ -50,15 +138,15 @@
                 <td>
                   <%= po.creator ? po.creator.username : '—' %>
                   <% if (po.creator && po.creator._id.toString() === user.userId) { %>
-                    <span class="badge bg-warning text-dark ms-1">Yours</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1">Yours</span>
                   <% } %>
                 </td>
                 <td><%= po.vendor_name || '—' %></td>
-                <td><%= formatDate(po.po_date) %></td>
-                <td class="text-end"><%= formatCurrency(po.document_total) %></td>
-                <td><span class="badge status-badge-<%= po.status %>"><%= po.status %></span></td>
+                <td class="tabular-nums text-muted"><%= formatDate(po.po_date) %></td>
+                <td class="text-end fw-semibold tabular-nums"><%= formatCurrency(po.document_total) %></td>
+                <td><span class="status-badge status-badge-<%= po.status %>"><%= po.status %></span></td>
                 <td class="text-end">
-                  <a href="/pos/<%= po._id %>" class="btn btn-sm btn-outline-primary">Review</a>
+                  <a href="/pos/<%= po._id %>" class="btn btn-sm btn-outline-primary fw-medium">Review</a>
                 </td>
               </tr>
             <% }) %>
@@ -69,14 +157,31 @@
   <% } %>
 
   <% if (isCreator) { %>
-    <div class="card shadow-sm mb-4">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">My Purchase Orders (<%= myPOs.length %>)</h5>
-        <a href="/pos/upload" class="btn btn-sm btn-primary">+ Upload PO PDF</a>
+    <div class="card mb-4">
+      <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h6 class="mb-0 fw-bold">My Purchase Orders (<%= myPOs.length %>)</h6>
+        <% if (myPOs.length > 0) { %>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="d-flex gap-1" id="statusFilters">
+              <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+              <button type="button" class="filter-pill" data-filter="DRAFT">Draft</button>
+              <button type="button" class="filter-pill" data-filter="SUBMITTED">Submitted</button>
+              <button type="button" class="filter-pill" data-filter="APPROVED">Approved</button>
+              <button type="button" class="filter-pill" data-filter="REJECTED">Rejected</button>
+            </div>
+            <input
+              type="search"
+              id="poSearch"
+              class="form-control form-control-sm"
+              placeholder="Search PO or vendor..."
+              style="width: 190px;"
+            />
+          </div>
+        <% } %>
       </div>
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead class="table-light">
+        <table class="table table-hover align-middle mb-0" id="myPOsTable">
+          <thead>
             <tr>
               <th>PO Number</th>
               <th>Vendor</th>
@@ -91,28 +196,33 @@
             <% if (myPOs.length === 0) { %>
               <tr>
                 <td colspan="7" class="text-center text-muted py-5">
-                  <div class="mb-2" style="font-size:2rem;">📄</div>
-                  <strong>No Purchase Orders yet.</strong>
-                  <div class="mt-2">
-                    <a href="/pos/upload" class="btn btn-primary btn-sm">Upload your first PO PDF →</a>
-                  </div>
+                  <div class="mb-2 text-primary" style="font-size: 1.75rem;"><i class="bi bi-file-earmark-text"></i></div>
+                  <div class="fw-semibold text-dark">No Purchase Orders yet</div>
+                  <div class="small mt-1 mb-3">Upload a PO PDF to extract fields and run checks automatically.</div>
+                  <a href="/pos/upload" class="btn btn-primary btn-sm">Upload your first PO PDF &rarr;</a>
                 </td>
               </tr>
             <% } %>
             <% myPOs.forEach(function(po) { %>
-              <tr>
+              <tr
+                class="po-row"
+                data-status="<%= po.status %>"
+                data-search="<%= ((po.po_number || '') + ' ' + (po.vendor_name || '')).toLowerCase() %>"
+              >
                 <td class="fw-semibold"><%= po.po_number %></td>
                 <td><%= po.vendor_name || '—' %></td>
-                <td><%= formatDate(po.po_date) %></td>
-                <td class="text-end"><%= formatCurrency(po.document_total) %></td>
-                <td><span class="badge status-badge-<%= po.status %>"><%= po.status %></span></td>
+                <td class="tabular-nums text-muted"><%= formatDate(po.po_date) %></td>
+                <td class="text-end fw-semibold tabular-nums"><%= formatCurrency(po.document_total) %></td>
+                <td><span class="status-badge status-badge-<%= po.status %>"><%= po.status %></span></td>
                 <td>
                   <% if (po.pdf_url) { %>
-                    <a href="<%= po.pdf_url %>" target="_blank" rel="noopener" class="small">View PDF</a>
+                    <a href="<%= po.pdf_url %>" target="_blank" rel="noopener" class="text-decoration-none small">
+                      <i class="bi bi-file-earmark-pdf text-danger me-1"></i>PDF
+                    </a>
                   <% } else { %>—<% } %>
                 </td>
                 <td class="text-end">
-                  <a href="/pos/<%= po._id %>" class="btn btn-sm btn-outline-dark">
+                  <a href="/pos/<%= po._id %>" class="btn btn-sm <%= (po.status === 'DRAFT' || po.status === 'REJECTED') ? 'btn-outline-dark' : 'btn-light border' %>">
                     <%= (po.status === 'DRAFT' || po.status === 'REJECTED') ? 'Edit / Submit' : 'View' %>
                   </a>
                 </td>
@@ -125,13 +235,13 @@
   <% } %>
 
   <% if (isApprover && decidedPOs.length > 0) { %>
-    <div class="card shadow-sm">
+    <div class="card">
       <div class="card-header bg-white">
-        <h6 class="mb-0 text-muted">Recent Decisions</h6>
+        <h6 class="mb-0 fw-bold text-muted">Recent Decisions</h6>
       </div>
       <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-          <thead class="table-light">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
             <tr>
               <th>PO Number</th>
               <th>Creator</th>
@@ -144,12 +254,12 @@
           <tbody>
             <% decidedPOs.forEach(function(po) { %>
               <tr>
-                <td><%= po.po_number %></td>
+                <td class="fw-medium"><%= po.po_number %></td>
                 <td><%= po.creator ? po.creator.username : '—' %></td>
                 <td><%= po.vendor_name || '—' %></td>
-                <td class="text-end"><%= formatCurrency(po.document_total) %></td>
-                <td><span class="badge status-badge-<%= po.status %>"><%= po.status %></span></td>
-                <td class="text-end"><a href="/pos/<%= po._id %>" class="small">View</a></td>
+                <td class="text-end tabular-nums"><%= formatCurrency(po.document_total) %></td>
+                <td><span class="status-badge status-badge-<%= po.status %>"><%= po.status %></span></td>
+                <td class="text-end"><a href="/pos/<%= po._id %>" class="btn btn-sm btn-light border">View</a></td>
               </tr>
             <% }) %>
           </tbody>
@@ -160,5 +270,37 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  (function() {
+    const filterBtns = document.querySelectorAll('#statusFilters .filter-pill');
+    const searchInput = document.getElementById('poSearch');
+    const rows = document.querySelectorAll('#myPOsTable tbody tr.po-row');
+    if (!rows.length) return;
+
+    let activeStatus = 'ALL';
+
+    function applyFilter() {
+      const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      rows.forEach((row) => {
+        const matchStatus = activeStatus === 'ALL' || row.dataset.status === activeStatus;
+        const matchQuery = !q || row.dataset.search.includes(q);
+        row.style.display = matchStatus && matchQuery ? '' : 'none';
+      });
+    }
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeStatus = btn.dataset.filter;
+        applyFilter();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyFilter);
+    }
+  })();
+</script>
 </body>
 </html>
