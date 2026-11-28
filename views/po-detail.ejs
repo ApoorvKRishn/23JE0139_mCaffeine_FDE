@@ -1,0 +1,351 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+
+<div class="container pb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <a href="/pos" class="text-decoration-none small">&larr; Back to Dashboard</a>
+      <h3 class="mb-0 mt-1 fw-bold">
+        <%= po.po_number %>
+        <span class="badge status-badge-<%= po.status %> fs-6 align-middle ms-2"><%= po.status %></span>
+      </h3>
+      <div class="text-muted small mt-1">
+        Created by <strong><%= po.creator ? po.creator.username : '—' %></strong>
+        &middot; Extraction: <code><%= po.extraction_method %></code>
+        <% if (po.pdf_url) { %>
+          &middot; <a href="<%= po.pdf_url %>" target="_blank" rel="noopener">Open Original PDF ↗</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <% if (flash.info) { %><div class="alert alert-info"><%= flash.info %></div><% } %>
+  <% if (flash.warning) { %><div class="alert alert-warning"><%= flash.warning %></div><% } %>
+  <% if (flash.success) { %><div class="alert alert-success"><%= flash.success %></div><% } %>
+  <% if (flash.error) { %><div class="alert alert-danger"><%= flash.error %></div><% } %>
+
+  <% if (po.status === 'REJECTED' && po.rejection_reason) { %>
+    <div class="alert alert-danger">
+      <strong>Rejection Reason:</strong> <%= po.rejection_reason %>
+    </div>
+  <% } %>
+
+  <% if (notes && notes.length > 0) { %>
+    <div class="alert alert-secondary py-2 small">
+      <% notes.forEach(function(n) { %><div>ℹ <%= n %></div><% }) %>
+    </div>
+  <% } %>
+
+  <% if (Object.keys(errors).length > 0) { %>
+    <div class="alert alert-danger">
+      <strong>Validation Checks Failed:</strong>
+      <ul class="mb-0 mt-1 small">
+        <% Object.values(errors).forEach(function(msg) { %>
+          <li><%= msg %></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <% if (canEdit) { %>
+    <!-- EDITABLE FORM (DRAFT or REJECTED by owner) -->
+    <form method="POST" action="/pos/<%= po._id %>" id="poForm">
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold">PO Header</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">PO Number *</label>
+              <input
+                type="text"
+                name="po_number"
+                value="<%= po.po_number || '' %>"
+                class="form-control <%= errors.po_number ? 'field-error' : '' %>"
+                required
+              />
+              <% if (errors.po_number) { %><div class="text-danger small mt-1"><%= errors.po_number %></div><% } %>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">PO Date (YYYY-MM-DD or DD-MM-YYYY) *</label>
+              <input
+                type="text"
+                name="po_date"
+                value="<%= po.po_date || '' %>"
+                placeholder="YYYY-MM-DD"
+                class="form-control <%= errors.po_date ? 'field-error' : '' %>"
+                required
+              />
+              <% if (errors.po_date) { %><div class="text-danger small mt-1"><%= errors.po_date %></div><% } %>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Vendor Name *</label>
+              <input
+                type="text"
+                name="vendor_name"
+                value="<%= po.vendor_name || '' %>"
+                class="form-control <%= errors.vendor_name ? 'field-error' : '' %>"
+                required
+              />
+              <% if (errors.vendor_name) { %><div class="text-danger small mt-1"><%= errors.vendor_name %></div><% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <span class="fw-semibold">Line Items</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="addRowBtn">+ Add Row</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0" id="lineItemsTable">
+            <thead class="table-light">
+              <tr>
+                <th style="width:14%">SKU</th>
+                <th style="width:34%">Description</th>
+                <th style="width:12%">Qty</th>
+                <th style="width:16%">Unit Price (₹)</th>
+                <th style="width:16%">Line Total (₹)</th>
+                <th style="width:8%"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% const items = po.line_items || []; %>
+              <% items.forEach(function(item, idx) { %>
+                <tr class="line-row">
+                  <td><input type="text" name="line_items[<%= idx %>][sku]" value="<%= item.sku || '' %>" class="form-control form-control-sm" /></td>
+                  <td><input type="text" name="line_items[<%= idx %>][description]" value="<%= item.description || '' %>" class="form-control form-control-sm" /></td>
+                  <td>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      name="line_items[<%= idx %>][quantity]"
+                      value="<%= item.quantity || '' %>"
+                      class="form-control form-control-sm qty-input <%= errors['line_items[' + idx + '][quantity]'] ? 'field-error' : '' %>"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      name="line_items[<%= idx %>][unit_price]"
+                      value="<%= paiseToCurrencyInput(item.unit_price) %>"
+                      class="form-control form-control-sm price-input <%= errors['line_items[' + idx + '][unit_price]'] ? 'field-error' : '' %>"
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="text"
+                      name="line_items[<%= idx %>][line_total]"
+                      value="<%= paiseToCurrencyInput(item.line_total) %>"
+                      class="form-control form-control-sm ltotal-input <%= errors['line_items[' + idx + '][line_total]'] ? 'field-error' : '' %>"
+                    />
+                  </td>
+                  <td class="text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn">&times;</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer bg-white">
+          <div class="row align-items-center">
+            <div class="col-md-6 small text-muted">
+              Calculated Sum of Lines: <strong id="calcSumDisplay"><%= formatCurrency(po.calculated_total) %></strong>
+            </div>
+            <div class="col-md-6">
+              <div class="input-group justify-content-end">
+                <span class="input-group-text fw-semibold">PO Total (₹) *</span>
+                <input
+                  type="text"
+                  name="document_total"
+                  id="docTotalInput"
+                  value="<%= paiseToCurrencyInput(po.document_total) %>"
+                  class="form-control text-end fw-bold <%= errors.document_total ? 'field-error' : '' %>"
+                  style="max-width: 200px;"
+                  required
+                />
+              </div>
+              <% if (errors.document_total) { %>
+                <div class="text-danger small text-end mt-1"><%= errors.document_total %></div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mb-5">
+        <button type="submit" name="intent" value="save" class="btn btn-outline-dark">Save Draft</button>
+        <button type="submit" name="intent" value="submit" class="btn btn-primary">Submit for Approval</button>
+      </div>
+    </form>
+  <% } else { %>
+    <!-- READ-ONLY VIEW -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white fw-semibold">PO Details</div>
+      <div class="card-body">
+        <div class="row mb-3">
+          <div class="col-md-4"><span class="text-muted small d-block">PO Number</span><strong><%= po.po_number %></strong></div>
+          <div class="col-md-4"><span class="text-muted small d-block">PO Date</span><strong><%= formatDate(po.po_date) %></strong></div>
+          <div class="col-md-4"><span class="text-muted small d-block">Vendor</span><strong><%= po.vendor_name || '—' %></strong></div>
+        </div>
+
+        <table class="table table-bordered align-middle mb-3">
+          <thead class="table-light">
+            <tr>
+              <th>SKU</th>
+              <th>Description</th>
+              <th class="text-end">Qty</th>
+              <th class="text-end">Unit Price</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!po.line_items || po.line_items.length === 0) { %>
+              <tr><td colspan="5" class="text-center text-muted">No line items</td></tr>
+            <% } %>
+            <% (po.line_items || []).forEach(function(item) { %>
+              <tr>
+                <td><%= item.sku %></td>
+                <td><%= item.description %></td>
+                <td class="text-end"><%= item.quantity %></td>
+                <td class="text-end"><%= formatCurrency(item.unit_price) %></td>
+                <td class="text-end"><%= formatCurrency(item.line_total) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="4" class="text-end">PO Total</th>
+              <th class="text-end"><%= formatCurrency(po.document_total) %></th>
+            </tr>
+          </tfoot>
+        </table>
+
+        <% if (canDecide) { %>
+          <div class="d-flex gap-2 pt-2">
+            <form method="POST" action="/pos/<%= po._id %>/approve">
+              <button type="submit" class="btn btn-success">Approve PO</button>
+            </form>
+            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">
+              Reject PO
+            </button>
+          </div>
+        <% } else if (isApprover && isOwner && po.status === 'SUBMITTED') { %>
+          <div class="alert alert-warning mb-0 small">
+            You created this PO, so you cannot approve or reject it. Another Approver must decide.
+          </div>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- APPEND-ONLY ACTION HISTORY -->
+  <div class="card shadow-sm">
+    <div class="card-header bg-white fw-semibold">Action History</div>
+    <div class="card-body">
+      <% if (!po.action_history || po.action_history.length === 0) { %>
+        <p class="text-muted small mb-0">No history recorded.</p>
+      <% } else { %>
+        <% po.action_history.slice().reverse().forEach(function(entry) { %>
+          <div class="timeline-item">
+            <div class="small">
+              <strong class="text-uppercase"><%= entry.action %></strong>
+              by <strong><%= entry.username %></strong>
+              <span class="text-muted">&middot; <%= new Date(entry.timestamp).toLocaleString('en-IN') %></span>
+            </div>
+            <% if (entry.remark) { %>
+              <div class="small text-muted"><%= entry.remark %></div>
+            <% } %>
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Reason Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="POST" action="/pos/<%= po._id %>/reject" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Reject Purchase Order</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label for="reason" class="form-label fw-semibold">Rejection Reason (required)</label>
+        <textarea name="reason" id="reason" rows="3" class="form-control" required placeholder="Explain what needs to be fixed..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger">Confirm Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  (function() {
+    const tbody = document.querySelector('#lineItemsTable tbody');
+    const addBtn = document.getElementById('addRowBtn');
+    if (!tbody || !addBtn) return;
+
+    function reindexRows() {
+      tbody.querySelectorAll('tr.line-row').forEach((tr, idx) => {
+        tr.querySelectorAll('input').forEach((inp) => {
+          inp.name = inp.name.replace(/line_items\[\d+\]/, `line_items[${idx}]`);
+        });
+      });
+    }
+
+    function updateCalcSum() {
+      let sum = 0;
+      tbody.querySelectorAll('.ltotal-input').forEach((inp) => {
+        const v = parseFloat(String(inp.value).replace(/,/g, ''));
+        if (!isNaN(v)) sum += v;
+      });
+      const el = document.getElementById('calcSumDisplay');
+      if (el) el.textContent = '₹' + sum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    tbody.addEventListener('input', (e) => {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      if (e.target.classList.contains('qty-input') || e.target.classList.contains('price-input')) {
+        const q = parseFloat(tr.querySelector('.qty-input').value);
+        const p = parseFloat(String(tr.querySelector('.price-input').value).replace(/,/g, ''));
+        if (!isNaN(q) && !isNaN(p)) {
+          tr.querySelector('.ltotal-input').value = (q * p).toFixed(2);
+        }
+      }
+      updateCalcSum();
+    });
+
+    tbody.addEventListener('click', (e) => {
+      if (e.target.classList.contains('remove-row-btn')) {
+        e.target.closest('tr').remove();
+        reindexRows();
+        updateCalcSum();
+      }
+    });
+
+    addBtn.addEventListener('click', () => {
+      const idx = tbody.querySelectorAll('tr.line-row').length;
+      const tr = document.createElement('tr');
+      tr.className = 'line-row';
+      tr.innerHTML = `
+        <td><input type="text" name="line_items[${idx}][sku]" class="form-control form-control-sm" /></td>
+        <td><input type="text" name="line_items[${idx}][description]" class="form-control form-control-sm" /></td>
+        <td><input type="number" step="1" min="1" name="line_items[${idx}][quantity]" class="form-control form-control-sm qty-input" /></td>
+        <td><input type="text" name="line_items[${idx}][unit_price]" class="form-control form-control-sm price-input" /></td>
+        <td><input type="text" name="line_items[${idx}][line_total]" class="form-control form-control-sm ltotal-input" /></td>
+        <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger remove-row-btn">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  })();
+</script>
+</body>
+</html>

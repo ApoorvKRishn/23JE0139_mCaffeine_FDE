@@ -1,0 +1,150 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+
+<div class="container pb-5">
+  <% if (flash.success) { %>
+    <div class="alert alert-success alert-dismissible fade show">
+      <%= flash.success %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+  <% if (flash.error) { %>
+    <div class="alert alert-danger alert-dismissible fade show">
+      <%= flash.error %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <% if (isApprover) { %>
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Pending Approval (<%= pendingPOs.length %>)</h5>
+        <span class="text-muted small">Submitted POs awaiting finance decision</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>PO Number</th>
+              <th>Creator</th>
+              <th>Vendor</th>
+              <th>Date</th>
+              <th class="text-end">Total</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (pendingPOs.length === 0) { %>
+              <tr><td colspan="7" class="text-center text-muted py-4">No POs waiting for approval.</td></tr>
+            <% } %>
+            <% pendingPOs.forEach(function(po) { %>
+              <tr>
+                <td class="fw-semibold"><%= po.po_number %></td>
+                <td>
+                  <%= po.creator ? po.creator.username : '—' %>
+                  <% if (po.creator && po.creator._id.toString() === user.userId) { %>
+                    <span class="badge bg-warning text-dark ms-1">Yours</span>
+                  <% } %>
+                </td>
+                <td><%= po.vendor_name || '—' %></td>
+                <td><%= formatDate(po.po_date) %></td>
+                <td class="text-end"><%= formatCurrency(po.document_total) %></td>
+                <td><span class="badge status-badge-<%= po.status %>"><%= po.status %></span></td>
+                <td class="text-end">
+                  <a href="/pos/<%= po._id %>" class="btn btn-sm btn-outline-primary">Review</a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (isCreator) { %>
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">My Purchase Orders (<%= myPOs.length %>)</h5>
+        <a href="/pos/upload" class="btn btn-sm btn-primary">+ Upload PO PDF</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>PO Number</th>
+              <th>Vendor</th>
+              <th>Date</th>
+              <th class="text-end">Total</th>
+              <th>Status</th>
+              <th>PDF</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (myPOs.length === 0) { %>
+              <tr><td colspan="7" class="text-center text-muted py-4">No Purchase Orders yet. Upload a PDF to get started.</td></tr>
+            <% } %>
+            <% myPOs.forEach(function(po) { %>
+              <tr>
+                <td class="fw-semibold"><%= po.po_number %></td>
+                <td><%= po.vendor_name || '—' %></td>
+                <td><%= formatDate(po.po_date) %></td>
+                <td class="text-end"><%= formatCurrency(po.document_total) %></td>
+                <td><span class="badge status-badge-<%= po.status %>"><%= po.status %></span></td>
+                <td>
+                  <% if (po.pdf_url) { %>
+                    <a href="<%= po.pdf_url %>" target="_blank" rel="noopener" class="small">View PDF</a>
+                  <% } else { %>—<% } %>
+                </td>
+                <td class="text-end">
+                  <a href="/pos/<%= po._id %>" class="btn btn-sm btn-outline-dark">
+                    <%= (po.status === 'DRAFT' || po.status === 'REJECTED') ? 'Edit / Submit' : 'View' %>
+                  </a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (isApprover && decidedPOs.length > 0) { %>
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h6 class="mb-0 text-muted">Recent Decisions</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>PO Number</th>
+              <th>Creator</th>
+              <th>Vendor</th>
+              <th class="text-end">Total</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% decidedPOs.forEach(function(po) { %>
+              <tr>
+                <td><%= po.po_number %></td>
+                <td><%= po.creator ? po.creator.username : '—' %></td>
+                <td><%= po.vendor_name || '—' %></td>
+                <td class="text-end"><%= formatCurrency(po.document_total) %></td>
+                <td><span class="badge status-badge-<%= po.status %>"><%= po.status %></span></td>
+                <td class="text-end"><a href="/pos/<%= po._id %>" class="small">View</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

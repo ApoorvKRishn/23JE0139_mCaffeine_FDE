@@ -1,0 +1,32 @@
+body {
+  background-color: #f8f9fa;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.status-badge-DRAFT {
+  background-color: #6c757d;
+}
+.status-badge-SUBMITTED {
+  background-color: #0d6efd;
+}
+.status-badge-APPROVED {
+  background-color: #198754;
+}
+.status-badge-REJECTED {
+  background-color: #dc3545;
+}
+
+.field-error {
+  border-color: #dc3545 !important;
+  background-color: #fff8f8 !important;
+}
+
+.timeline-item {
+  border-left: 3px solid #dee2e6;
+  padding-left: 1rem;
+  margin-bottom: 0.75rem;
+}
