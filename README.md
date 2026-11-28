@@ -6,8 +6,8 @@ Internal Purchase Order (PO) workflow tool replacing the email-and-spreadsheet p
 
 ## Live URL & Test Logins
 
-- **Live URL:** `<ADD_VERCEL_URL_HERE>`
-- **Health Check:** `<ADD_VERCEL_URL_HERE>/health`
+- **Live URL:** https://23je0139-mcaffeine-fde-apoorv-krish.vercel.app
+- **Health Check:** https://23je0139-mcaffeine-fde-apoorv-krish.vercel.app/health
 
 | Username | Password | Role(s) | Purpose |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Internal Purchase Order (PO) workflow tool replacing the email-and-spreadsheet p
 ## How to Run Locally
 
 ```bash
-git clone https://github.com/<your-username>/23JE0139_mCaffeine_FDE.git
+git clone https://github.com/ApoorvKRishn/23JE0139_mCaffeine_FDE.git
 cd 23JE0139_mCaffeine_FDE
 npm install
 cp .env.example .env
