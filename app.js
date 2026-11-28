@@ -9,16 +9,23 @@ const poRoutes = require('./routes/po');
 
 const app = express();
 
-// ─── Database Connection (cached for Vercel serverless) ──────────────────────
-let isConnected = false;
+// ─── Database Connection (cached promise for Vercel serverless) ──────────────
+let connectPromise = null;
 
 async function connectDB() {
-  if (isConnected && mongoose.connection.readyState === 1) return;
-  await mongoose.connect(process.env.MONGODB_URI, {
-    serverSelectionTimeoutMS: 5000,
-  });
-  isConnected = true;
-  console.log(`[${new Date().toISOString()}] MongoDB connected`);
+  if (mongoose.connection.readyState === 1 && mongoose.connection.db) return;
+  if (!connectPromise) {
+    connectPromise = mongoose
+      .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
+      .then(() => {
+        console.log(`[${new Date().toISOString()}] MongoDB connected`);
+      })
+      .catch((err) => {
+        connectPromise = null;
+        throw err;
+      });
+  }
+  await connectPromise;
 }
 
 // Attempt connection on startup (non-blocking)
